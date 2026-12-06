@@ -34,18 +34,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       anonymous: true,
     });
     const authorization = z
-      .object({ UserToken: z.string().min(1), DisplayName: z.string() })
+      .object({ UserToken: z.string().min(1), DisplayName: z.string().nullish() })
       .parse(result);
-    const details = await request<{ UserTypeId: number }>(
+    const details = await request(
       '/User/GetUserMasterDetailsforConfig?UserName=' + encodeURIComponent(username),
       { anonymous: true },
     );
-    const profile = z.object({ UserTypeId: z.number() }).parse(details.Result);
+    const profile = z.object({
+      UserTypeId: z.number(),
+      UserName: z.string().nullish(),
+    }).parse(details.Result);
     const configured = Number(import.meta.env.VITE_SESSION_MINUTES || 60);
     const minutes = Number.isFinite(configured) && configured > 0 ? Math.min(configured, 1440) : 60;
     const value = {
       token: authorization.UserToken,
-      displayName: authorization.DisplayName,
+      displayName: authorization.DisplayName?.trim() || profile.UserName?.trim() || username,
       username,
       userTypeId: profile.UserTypeId,
       expiresAt: Date.now() + minutes * 60_000,

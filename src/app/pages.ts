@@ -1,5 +1,6 @@
 import type { PageDefinition } from '../core/types';
 export const pages: PageDefinition[] = [
+  { path: '/Dashboard/ServiceLanding', title: 'Services', group: 'Transactions', component: 'ServiceLanding', source: 'src/pages/Transactions/ServiceLanding.tsx', operations: [], defaults: {}, columns: [] },
   { path: '/Dashboard/CodePrefix', title: 'Code prefixes', group: 'Configuration', component: 'CodePrefixPage', source: 'src/pages/Configuration/CodePrefixPage.tsx', operations: [], defaults: {}, columns: [] },
   { path: '/Dashboard/CreatePayinRequest', title: 'Create pay-in request', group: 'Wallet', component: 'CreatePayinRequestPage', source: 'src/pages/Wallet/CreatePayinRequestPage.tsx', operations: [], defaults: {}, columns: [] },
   { path: '/Dashboard/DummyServiceTransactions', title: 'Dummy service transactions', group: 'Transactions', component: 'DummyServiceTransactionsPage', source: 'src/pages/Transactions/DummyServiceTransactionsPage.tsx', operations: ['TransactionService.createNewTransaction', 'TransactionService.updateTransactionStatus'], defaults: {}, columns: [] },
@@ -453,6 +454,14 @@ export const pages: PageDefinition[] = [
     group: 'Configuration',
     component: 'ServiceAgencyChargeSetup',
     source: 'src/pages/Configuration/ServiceAgencyChargeSetup.tsx',
+    operations: [], defaults: {}, columns: [],
+  },
+  {
+    path: '/Dashboard/ServiceRoleMaster',
+    title: 'Service Role Master',
+    group: 'Configuration',
+    component: 'ServiceRoleMaster',
+    source: 'src/pages/Configuration/ServiceRoleMaster.tsx',
     operations: [], defaults: {}, columns: [],
   },
   {

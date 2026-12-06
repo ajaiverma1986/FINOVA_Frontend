@@ -322,6 +322,7 @@ export const masterDataResources = {
       field('ServcieIfsccode', 'Service IFSC code'),
       field('ServiceAccName', 'Service account name'),
       field('ServiceMobileNo', 'Service mobile number'),
+      { name: 'RoutePath', label: 'Route path' },
     ],
   }),
 } satisfies Record<string, MasterResource>;

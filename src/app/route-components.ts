@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 export const routeComponents = {
+  '/Dashboard/ServiceLanding': lazy(() => import('../pages/Transactions/ServiceLanding')),
   '/Dashboard/CodePrefix': lazy(() => import('../pages/Configuration/CodePrefixPage')),
   '/Dashboard/CreatePayinRequest': lazy(() => import('../pages/Wallet/CreatePayinRequestPage')),
   '/Dashboard/DummyServiceTransactions': lazy(
@@ -134,6 +135,7 @@ export const routeComponents = {
   '/Dashboard/payinReport': lazy(() => import('../pages/Reports/PayinRequestReportPage')),
   '/Dashboard/ServiceAgencyChargeSetup': lazy(() => import('../pages/Configuration/ServiceAgencyChargeSetup')),
   '/Dashboard/TdsConfiguration': lazy(() => import('../pages/Configuration/TdsConfiguration')),
+  '/Dashboard/ServiceRoleMaster': lazy(() => import('../pages/Configuration/ServiceRoleMaster')),
   '/Dashboard/Commdistr': lazy(() => import('../pages/Configuration/CommissionDistributionComponent')),
   '/Dashboard/servicemst': lazy(() => import('../pages/Masters/ServiceListPage')),
   '/Dashboard/servicemst/Create': lazy(() => import('../pages/Masters/ServiceListPage')),

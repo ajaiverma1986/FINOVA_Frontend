@@ -6,9 +6,11 @@ import ConfigCrudComponent from './ConfigCrudComponent';
 import CommissionDistributionComponent from './CommissionDistributionComponent';
 import ConfigActionComponent from './ConfigActionComponent';
 import TdsConfiguration from './TdsConfiguration';
+import ServiceRoleMaster from './ServiceRoleMaster';
 import { configResources, configOperations } from './configResources';
 import { title } from '../../components/DataTable';
 import { MasterDataService } from '../../services/MasterDataService';
+import { UserMgrService } from '../../services/UserMgrservice';
 import { configLookupKind } from './ConfigLookup';
 
 vi.mock('../../core/api', () => ({ request: vi.fn() }));
@@ -47,6 +49,70 @@ function mount(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
+it('filters and edits service roles using role names and user codes', async () => {
+  const record = { ServiceRoleId: 3, ServiceId: 2, RoleId: 7, UserId: 42, Status: 1 };
+  const users = vi.spyOn(UserMgrService, 'getAllUserMasters').mockResolvedValue({
+    Result: [
+      { UserMasterID: 42, UserCode: 'USR042', UserTypeId: 5 },
+      { UserMasterID: 51, UserName: 'USR051', UserTypeId: 5 },
+      { UserMasterID: 62, UserCode: 'USR062', UserTypeId: 4 },
+    ],
+  });
+  try {
+    vi.mocked(request).mockImplementation(async (path) => ({
+      Result: path === '/AppManager/GetAllRoles'
+        ? [{ RoleID: 7, RoleName: 'Retailor' }, { RoleID: 8, RoleName: 'Operator' }]
+        : [{ ...record, ServiceIcon: '/uploads/Services/example.png', ServiceName: 'Example service' }],
+    }));
+    mount(<ServiceRoleMaster />);
+    const userCode = screen.getByRole('textbox', { name: 'User Code' });
+    expect(users).not.toHaveBeenCalled();
+    const table = await screen.findByRole('table', { name: 'Service Role Master' });
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.slice(0, 6).map((header) => header.textContent?.replace(/\s*[↕↑↓]\s*$/, '').trim())).toEqual([
+      'Service Role Id', 'Service Name', 'Role Name', 'User Name', 'Status Name', 'Created On',
+    ]);
+    expect(within(table).queryByRole('columnheader', { name: /^Service Id/ })).toBeNull();
+    await screen.findByRole('option', { name: 'Retailor' });
+    expect(screen.queryByRole('option', { name: 'Operator' })).toBeNull();
+    expect(screen.queryByLabelText('Service Role Id')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: '7' } });
+    fireEvent.change(userCode, { target: { value: 'usr042' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/Config/ServiceRoleMasterGetList',
+      expect.objectContaining({ body: { ServiceRoleId: null, ServiceId: null, RoleId: 7, UserId: 42, Status: null } }),
+    ));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View' }));
+    const details = within(await screen.findByRole('dialog', { name: 'View service role' }));
+    const icon = await details.findByRole('img', { name: 'Service icon' });
+    expect(new URL((icon as HTMLImageElement).src).pathname).toBe('/uploads/Services/example.png');
+    expect(details.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Service Role Id', 'Service Name', 'Service Icon', 'Role Name', 'Status Name',
+      'Remarks', 'Created On', 'Created By', 'Updated On', 'Updated By',
+    ]);
+    fireEvent.click(details.getByRole('button', { name: 'Close' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByDisplayValue('USR042');
+    fireEvent.change(within(dialog).getByLabelText('User Code'), { target: { value: 'USR062' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await within(dialog).findByText('No eligible user found for that user code.');
+    expect(request).not.toHaveBeenCalledWith('/Config/ServiceRoleMasterUpdate', expect.anything());
+    fireEvent.change(within(dialog).getByLabelText('User Code'), { target: { value: 'USR051' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/Config/ServiceRoleMasterUpdate',
+      expect.objectContaining({ method: 'PUT', body: { ...record, UserId: 51, Remarks: null } }),
+    ));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect((screen.getByRole('textbox', { name: 'User Code' }) as HTMLInputElement).value).toBe('');
+  } finally {
+    users.mockRestore();
+  }
+});
+
 it('filters code prefixes, loads an editor by ID, updates strings and searches active prefixes', async () => {
   vi.mocked(request).mockResolvedValue({ Result: [{ Id: 7, OrganizationId: 2, ApplicationId: 3, CodePrefix: 'FIN', CodeLngth: '08', Status: 1 }] });
   mount(<ConfigCrudComponent resourceKey="codePrefix" />);

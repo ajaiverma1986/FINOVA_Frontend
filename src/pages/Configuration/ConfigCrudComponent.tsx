@@ -6,6 +6,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { DataTable, title, textValue } from '../../components/DataTable';
 import { formatAuditDate } from '../../core/formatAuditDate';
 import { ErrorState, Loading } from '../../components/Status';
+import ServiceIcon from '../../components/ServiceIcon';
 import { MasterDataService } from '../../services/MasterDataService';
 import CreatePanelDialog from '../AppManager/CreatePanelDialog';
 import ConfigFields, { readValues } from './ConfigFields';
@@ -103,8 +104,10 @@ function recordId(row: Row, key: string) {
 
 export default function ConfigCrudComponent({ resourceKey }: { resourceKey: string }) {
   const resource = configResources[resourceKey];
+  const isServiceRoleMaster = resourceKey === 'serviceRoleMaster';
   const cache = useQueryClient();
   const [searchOperation, setSearchOperation] = useState<OperationKey>(resource.list);
+  const [searchFieldVersion, setSearchFieldVersion] = useState(0);
   const [search, setSearch] = useState<{ operation: OperationKey; values: Values }>({
     operation: resource.list,
     values: {},
@@ -129,6 +132,14 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
     })),
   });
   const gridRows = useMemo(() => {
+    const columns = resource.columns;
+    if (columns) {
+      return list.data?.map((row) =>
+        Object.fromEntries(
+          columns.map((column) => [column, formatAuditDate(rowValue(row, column), column)]),
+        ),
+      );
+    }
     if (resourceKey === 'serviceAgencyCharge') {
       return serviceAgencyChargeRows(
         list.data ?? [],
@@ -153,6 +164,7 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
     ));
   }, [
     list.data,
+    resource.columns,
     resource.hiddenColumns,
     resourceKey,
     chargeLookups[0]?.data,
@@ -171,6 +183,12 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
     setMessage(message);
     await cache.invalidateQueries({ queryKey: ['config', resourceKey] });
   }
+  const searchFields = (
+    <ConfigFields
+      key={`${searchOperation}-${searchFieldVersion}`}
+      fields={configOperations[searchOperation].fields}
+    />
+  );
   return (
     <section
       className={`card master-data-page${resourceKey === 'serviceAgencyCharge' ? ' service-agency-charge-page' : ''}${resourceKey === 'commissionDistributionSetup' ? ' commission-distribution-setup-page' : ''}`}
@@ -190,7 +208,7 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
         </p>
       )}
       <form
-        className={`master-form${resourceKey === 'serviceAgencyCharge' ? ' service-agency-charge-search' : ''}${resourceKey === 'commissionDistributionSetup' ? ' commission-distribution-setup-search' : ''}`}
+        className={`master-form${resourceKey === 'serviceAgencyCharge' ? ' service-agency-charge-search' : ''}${resourceKey === 'commissionDistributionSetup' ? ' commission-distribution-setup-search' : ''}${isServiceRoleMaster ? ' service-role-master-search' : ''}`}
         onSubmit={(event) => {
           event.preventDefault();
           setSearch({
@@ -199,8 +217,9 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
           });
         }}
       >
+        {isServiceRoleMaster && searchFields}
         <div className="master-toolbar">
-          <label>
+          {!isServiceRoleMaster && <label>
             Search by
             <select
               value={searchOperation}
@@ -217,7 +236,7 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <button type="submit">Search</button>
           <button
             type="button"
@@ -225,6 +244,7 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
             onClick={() => {
               setSearchOperation(resource.list);
               setSearch({ operation: resource.list, values: {} });
+              setSearchFieldVersion((version) => version + 1);
             }}
           >
             Reset
@@ -233,7 +253,7 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
             Refresh
           </button>
         </div>
-        <ConfigFields key={searchOperation} fields={configOperations[searchOperation].fields} />
+        {!isServiceRoleMaster && searchFields}
       </form>
       {list.isPending || loadingChargeLookups ? (
         <Loading />
@@ -347,6 +367,9 @@ function ConfigEditor({
     }
   }
   const heading = `${mode === 'view' ? 'View' : title(mode)} ${resource.singular}`;
+  const detailRow = detail.data ?? {};
+  const detailFields = resource.detailFields ?? Object.keys(detailRow)
+    .filter((key) => !/password|token/i.test(key));
   return (
     <CreatePanelDialog
       create
@@ -369,12 +392,14 @@ function ConfigEditor({
           <p>Record not found.</p>
         ) : mode === 'view' ? (
           <dl className="master-details">
-            {Object.entries(detail.data ?? {})
-              .filter(([key]) => !/password|token/i.test(key))
-              .map(([key, value]) => (
+            {detailFields.map((key) => (
                 <div key={key}>
                   <dt>{title(key)}</dt>
-                  <dd>{textValue(value) || '—'}</dd>
+                  <dd>
+                    {resourceKey === 'serviceRoleMaster' && key === 'ServiceIcon'
+                      ? <ServiceIcon value={rowValue(detailRow, key)} />
+                      : textValue(rowValue(detailRow, key)) || '—'}
+                  </dd>
                 </div>
               ))}
           </dl>

@@ -1,5 +1,8 @@
 import {
   ConfigService,
+  type ServiceRoleMasterInsertRequest,
+  type ServiceRoleMasterUpdateRequest,
+  type ServiceRoleMasterGetListRequest,
   type CreateTdsMasterRequest,
   type UpdateTdsMasterRequest,
   type GetTdsMasterRequest,
@@ -22,13 +25,90 @@ import {
   type UpdateTransactionSlabRequest,
 } from '../../services/ConfigService';
 import type { ApiResponse } from '../../core/types';
+import { UserMgrService } from '../../services/UserMgrservice';
+import { fieldValue, rows } from '../Usermanager/userWizardData';
+
+export async function loadServiceRoleUserCodes(signal?: AbortSignal) {
+  const response = await UserMgrService.getAllUserMasters(signal);
+  return rows(response.Result)
+    .filter((row) => Number(fieldValue(row, 'UserTypeId')) === 5)
+    .map((row) => ({
+      id: Number(fieldValue(row, 'UserMasterID')),
+      code: String(fieldValue(row, 'UserCode') ?? '').trim() ||
+        String(fieldValue(row, 'UserName') ?? '').trim(),
+    }))
+    .filter(({ id, code }) => Number.isSafeInteger(id) && id > 0 && code);
+}
+
+async function resolveServiceRoleUser(values: Values, required: boolean, signal?: AbortSignal) {
+  const { UserCode, ...body } = values;
+  const code = String(UserCode ?? '').trim().toLowerCase();
+  if (!code) {
+    if (required) throw new Error('Enter a user code.');
+    return { ...body, UserId: null };
+  }
+  const users = await loadServiceRoleUserCodes(signal);
+  const ids = new Set(users.filter((user) => user.code.toLowerCase() === code).map((user) => user.id));
+  if (!ids.size) throw new Error('No eligible user found for that user code.');
+  if (ids.size > 1) throw new Error('That user code matches more than one user.');
+  return { ...body, UserId: [...ids][0] };
+}
+
 export type Values = Record<string, string | number | boolean | null>;
-export type ConfigField = { key: string; type: string; nullable: boolean };
+export type ConfigField = { key: string; type: string; nullable: boolean; lookup?: 'role' };
 export type ConfigOperation = {
   fields: ConfigField[];
   run: (values: Values, signal?: AbortSignal) => Promise<ApiResponse<unknown>>;
 };
+const serviceRoleId: ConfigField = { key: 'ServiceRoleId', type: 'integer', nullable: false };
+const serviceRoleFields: ConfigField[] = [
+  { key: 'ServiceId', type: 'integer', nullable: false },
+  { key: 'RoleId', type: 'integer', nullable: false, lookup: 'role' },
+  { key: 'UserCode', type: 'string', nullable: false },
+  { key: 'Status', type: 'integer', nullable: false },
+  { key: 'Remarks', type: 'string', nullable: true },
+];
+
 export const configOperations = {
+  ServiceRoleMasterInsert: {
+    fields: serviceRoleFields,
+    run: async (values: Values, signal?: AbortSignal) =>
+      ConfigService.serviceRoleMasterInsert(
+        await resolveServiceRoleUser(values, true, signal) as ServiceRoleMasterInsertRequest,
+        signal,
+      ),
+  },
+  ServiceRoleMasterUpdate: {
+    fields: [serviceRoleId, ...serviceRoleFields],
+    run: async (values: Values, signal?: AbortSignal) =>
+      ConfigService.serviceRoleMasterUpdate(
+        await resolveServiceRoleUser(values, true, signal) as ServiceRoleMasterUpdateRequest,
+        signal,
+      ),
+  },
+  ServiceRoleMasterGetById: {
+    fields: [serviceRoleId],
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.serviceRoleMasterGetById(Number(values.ServiceRoleId), signal),
+  },
+  ServiceRoleMasterGetList: {
+    fields: serviceRoleFields
+      .filter((field) => field.key !== 'Remarks')
+      .map((field) => ({ ...field, nullable: true })),
+    run: async (values: Values, signal?: AbortSignal) =>
+      ConfigService.serviceRoleMasterGetList(
+        {
+          ServiceRoleId: null, ServiceId: null, RoleId: null, Status: null,
+          ...await resolveServiceRoleUser(values, false, signal),
+        } as ServiceRoleMasterGetListRequest,
+        signal,
+      ),
+  },
+  ServiceRoleMasterDelete: {
+    fields: [serviceRoleId],
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.serviceRoleMasterDelete(Number(values.ServiceRoleId), signal),
+  },
   CreateTdsMaster: {
     fields: [
       { key: 'IsPanAvailable', type: 'boolean', nullable: false },
@@ -476,6 +556,8 @@ export type ConfigResource = {
   title: string;
   singular: string;
   id: string;
+  columns?: string[];
+  detailFields?: string[];
   hiddenColumns?: string[];
   list: OperationKey;
   active: OperationKey;
@@ -486,6 +568,23 @@ export type ConfigResource = {
   searches: { label: string; operation: OperationKey }[];
 };
 export const configResources: Record<string, ConfigResource> = {
+  serviceRoleMaster: {
+    title: 'Service Role Master',
+    singular: 'service role',
+    id: serviceRoleId.key,
+    columns: ['ServiceRoleId', 'ServiceName', 'RoleName', 'UserName', 'StatusName', 'CreatedOn'],
+    detailFields: [
+      'ServiceRoleId', 'ServiceName', 'ServiceIcon', 'RoleName', 'StatusName',
+      'Remarks', 'CreatedOn', 'CreatedBy', 'UpdatedOn', 'UpdatedBy',
+    ],
+    list: 'ServiceRoleMasterGetList',
+    active: 'ServiceRoleMasterGetList',
+    create: 'ServiceRoleMasterInsert',
+    update: 'ServiceRoleMasterUpdate',
+    detail: 'ServiceRoleMasterGetById',
+    remove: 'ServiceRoleMasterDelete',
+    searches: [],
+  },
   tdsMaster: {
     title: 'TDS configuration',
     singular: 'TDS rate',

@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MasterDataService } from '../../services/MasterDataService';
+import { AppMgrService } from '../../services/AppMgrService';
 import { ErrorState } from '../../components/Status';
 import type { ConfigField } from './configResources';
 
 const lookups = {
+  role: {
+    label: 'Role',
+    id: 'RoleId',
+    name: 'RoleName',
+    load: (signal?: AbortSignal) => AppMgrService.getAllRoles(signal),
+  },
   calculation: {
     label: 'Calculation type', id: 'CalculationTypeId', name: 'CalculationTypeName',
     load: (signal?: AbortSignal) => MasterDataService.getActiveCalculationTypes(signal),
@@ -75,8 +82,12 @@ export default function ConfigLookup({
   });
   const options = (query.data ?? [])
     .map((row) => ({ id: Number(get(row, lookup.id)), name: String(get(row, lookup.name) ?? '') }))
-    .filter((option) => Number.isFinite(option.id) && option.id > 0)
+    .filter((option) =>
+      Number.isFinite(option.id) && option.id > 0 &&
+      (kind !== 'role' || option.name.trim().toLowerCase() === 'retailor'),
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
+  const hasSelectedOption = options.some((option) => String(option.id) === selected);
   return (
     <div className="master-field">
       <label>
@@ -84,7 +95,7 @@ export default function ConfigLookup({
         <select
           name={field.key}
           required={!field.nullable}
-          value={selected}
+          value={kind === 'role' && !hasSelectedOption ? '' : selected}
           onChange={(event) => setSelected(event.target.value)}
           aria-busy={query.isFetching}
         >
@@ -93,9 +104,10 @@ export default function ConfigLookup({
               ? `Loading ${lookup.label.toLowerCase()} options...`
               : `Select ${lookup.label.toLowerCase()}`}
           </option>
-          {selected && !options.some((option) => String(option.id) === selected) && (
+          {kind !== 'role' && selected && !hasSelectedOption && (
             <option value={selected}>
-              Current selection ({selected}){query.isSuccess ? ' — unavailable' : ''}
+              Current selection ({selected})
+              {query.isSuccess ? ' — unavailable' : ''}
             </option>
           )}
           {options.map((option) => (

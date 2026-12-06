@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { request } from '../../core/api';
 import { MasterDataService } from '../../services/MasterDataService';
 import { ErrorState, Loading } from '../../components/Status';
+import ServiceIcon from '../../components/ServiceIcon';
 import { masterDataResources, type MasterResourceKey } from './masterDataResources';
 import './MasterDataCrudPage.css';
 
@@ -459,7 +460,11 @@ function MasterDetails({
         {Object.entries(row).map(([key, value]) => (
           <div key={key}>
             <dt>{key.replace(/([a-z])([A-Z])/g, '$1 $2')}</dt>
-            <dd>{String(value ?? '—')}</dd>
+            <dd>
+              {resourceKey === 'service' && key.toLowerCase() === 'serviceicon'
+                ? <ServiceIcon value={value} />
+                : String(value ?? '—')}
+            </dd>
           </div>
         ))}
       </dl>
@@ -580,20 +585,33 @@ function MasterForm({
       body[item.name] = item.nullable && (value === null || value === '')
         ? null : item.type === 'number' ? Number(value) : String(value ?? '').trim();
     });
-    if (resourceKey === 'service') {
-      body.ServiceTypeId = serviceTypeId ? Number(serviceTypeId) : null;
-      delete body.ServiceTypeName;
-    }
     if (resourceKey === 'serviceType') {
       body.AgencyId = Number(agencyId);
       delete body.AgencyName;
     }
     if (id !== null) body[resource.idField] = id;
     try {
-      await request(id === null ? resource.createPath : resource.updatePath, {
-        method: 'POST',
-        body,
-      });
+      if (resourceKey === 'service') {
+        const iconInput = event.currentTarget.elements.namedItem('File') as HTMLInputElement | null;
+        const service = {
+          ServiceTypeId: Number(serviceTypeId),
+          ServiceCode: String(body.ServiceCode),
+          ServiceName: String(body.ServiceName),
+          ServiceAccountNo: String(body.ServiceAccountNo),
+          ServcieIfsccode: String(body.ServcieIfsccode),
+          ServiceAccName: String(body.ServiceAccName),
+          ServiceMobileNo: String(body.ServiceMobileNo),
+          RoutePath: String(body.RoutePath),
+          File: iconInput?.files?.[0],
+        };
+        if (id === null) await MasterDataService.createService(service);
+        else await MasterDataService.updateService({ ...service, ServiceId: id });
+      } else {
+        await request(id === null ? resource.createPath : resource.updatePath, {
+          method: 'POST',
+          body,
+        });
+      }
       await cache.invalidateQueries({ queryKey: ['master-data', resource.key] });
       navigate(resource.basePath, {
         state: {
@@ -687,6 +705,12 @@ function MasterForm({
             />}
           </label>
         );})}
+        {resourceKey === 'service' && (
+          <label className="master-field">
+            Service icon
+            <input name="File" type="file" accept="image/*" disabled={pending} />
+          </label>
+        )}
       </div>
       {error !== undefined && <ErrorState error={error} />}
       {resourceKey === 'paymentAccount' && banks.isError && <ErrorState error={banks.error} retry={() => void banks.refetch()} />}

@@ -236,6 +236,31 @@
 .commission-distribution-setup-search .master-form-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.master-data-page .service-role-master-search {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: 16px;
+  max-width: none;
+  margin-top: var(--spacing-xl);
+}
+.service-role-master-search .master-form-grid {
+  display: contents;
+}
+.master-data-page .service-role-master-search .master-toolbar {
+  margin: 0;
+  padding-top: 28px;
+  gap: 8px;
+}
+@media (max-width: 1000px) {
+  .master-data-page .service-role-master-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .master-data-page .service-role-master-search .master-toolbar {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+}
 .master-data-page .master-field {
   display: grid;
   gap: var(--spacing-sm);
@@ -271,7 +296,8 @@
   margin: 6px 0 0;
 }
 @media (max-width: 700px) {
-  .master-data-page .master-form-grid {
+  .master-data-page .master-form-grid,
+  .master-data-page .service-role-master-search {
     grid-template-columns: 1fr;
   }
 }

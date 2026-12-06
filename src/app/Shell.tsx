@@ -28,6 +28,7 @@ import { useAuth } from '../core/auth';
 import { loadMenu, permittedPaths, routePath, type MenuItem } from '../core/navigation';
 import { ErrorState, Loading } from '../components/Status';
 import { pages } from './pages';
+import PartnerWalletSummary from './PartnerWalletSummary';
 
 const MenuContext = createContext<{ menu: MenuItem[]; allowed: Set<string> }>({
   menu: [],
@@ -44,6 +45,8 @@ export function ProtectedRoute() {
 }
 export function DashboardLayoutNavigationLinks() {
   const { session, logout } = useAuth();
+  const displayName = session?.displayName.trim() || session?.username || '';
+  const partnerSession = session && [3, 4, 5].includes(session.userTypeId) ? session : null;
   const [open, setOpen] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
   const mobile = useMediaQuery('(max-width:760px)');
@@ -337,7 +340,7 @@ export function DashboardLayoutNavigationLinks() {
                 {navigationOpen ? <MenuOpenRoundedIcon /> : <MenuRoundedIcon />}
               </button>
               <Typography sx={{ fontWeight: 'var(--typography-font-weight-semibold)' }}>
-                Partner portal
+                {partnerSession ? 'Partner Dashboard' : 'Admin Dashboard'}
               </Typography>
             </Box>
 
@@ -355,10 +358,10 @@ export function DashboardLayoutNavigationLinks() {
                   fontWeight: 'var(--typography-font-weight-bold)',
                 }}
               >
-                {session?.displayName.slice(0, 1).toUpperCase()}
+                {displayName.slice(0, 1).toUpperCase()}
               </Box>
               <Typography sx={{ fontWeight: 'var(--typography-font-weight-semibold)' }}>
-                {session?.displayName}
+                {displayName}
               </Typography>
               <button className="secondary" onClick={logout}>
                 Sign out
@@ -377,6 +380,7 @@ export function DashboardLayoutNavigationLinks() {
             minHeight: 'calc(100vh - 72px)',
           }}
         >
+          {partnerSession && <PartnerWalletSummary username={partnerSession.username} />}
           {menu.isPending ? (
             <Loading />
           ) : menu.isError ? (

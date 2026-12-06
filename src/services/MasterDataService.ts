@@ -157,18 +157,23 @@ export type CreateServiceRequest = {
   ServcieIfsccode?: string | null;
   ServiceAccName?: string | null;
   ServiceMobileNo?: string | null;
+  RoutePath?: string | null;
+  File?: File | null;
 };
 
-export type UpdateServiceRequest = {
+export type UpdateServiceRequest = CreateServiceRequest & {
   ServiceId?: number;
-  ServiceTypeId?: number | null;
-  ServiceCode?: string | null;
-  ServiceName?: string | null;
-  ServiceAccountNo?: string | null;
-  ServcieIfsccode?: string | null;
-  ServiceAccName?: string | null;
-  ServiceMobileNo?: string | null;
 };
+
+function serviceFormData(body: UpdateServiceRequest) {
+  const { File: icon, ...fields } = body;
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) {
+    if (value != null) form.append(name, String(value));
+  }
+  if (icon) form.append('File', icon);
+  return form;
+}
 
 export type CreateChargeDeductionTypeRequest = {
   ChargeDeductionId?: number;
@@ -539,9 +544,9 @@ export const MasterDataService = {
       { method: 'GET', signal },
     ),
   createService: (body: CreateServiceRequest, signal?: AbortSignal) =>
-    request(`/MasterData/CreateService`, { method: 'POST', body, signal }),
+    request('/MasterData/CreateService', { method: 'POST', body: serviceFormData(body), signal }),
   updateService: (body: UpdateServiceRequest, signal?: AbortSignal) =>
-    request(`/MasterData/UpdateService`, { method: 'POST', body, signal }),
+    request('/MasterData/UpdateService', { method: 'POST', body: serviceFormData(body), signal }),
   deleteService: (serviceId: number, signal?: AbortSignal) =>
     request(`/MasterData/DeleteService/${encodeURIComponent(String(serviceId))}`, {
       method: 'DELETE',

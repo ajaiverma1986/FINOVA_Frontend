@@ -230,6 +230,12 @@ export interface MapUserParentRequest {
 }
 
 export const UserMgrService = {
+  getUserRolesByUserMasterId: (userMasterId: number, signal?: AbortSignal) =>
+    request('/UserMgr/GetUserRolesByUserMasterID', {
+      method: 'POST',
+      body: { UserMasterID: userMasterId, ApplicationID: null, Status: 1 },
+      signal,
+    }),
   mapUserParent: (body: MapUserParentRequest, signal?: AbortSignal) =>
     request('/UserMgr/MapUserParent', { method: 'POST', body, signal }),
   getUsersByParentId: (parentId: number, userTypeId: number, signal?: AbortSignal) =>

@@ -1,5 +1,25 @@
 import { request } from '../core/api';
 
+export interface ServiceRoleMasterInsertRequest {
+  ServiceId: number;
+  RoleId: number;
+  UserId: number;
+  Status: number;
+  Remarks: string | null;
+}
+
+export interface ServiceRoleMasterUpdateRequest extends ServiceRoleMasterInsertRequest {
+  ServiceRoleId: number;
+}
+
+export interface ServiceRoleMasterGetListRequest {
+  ServiceRoleId: number | null;
+  ServiceId: number | null;
+  RoleId: number | null;
+  UserId: number | null;
+  Status: number | null;
+}
+
 export interface GetServiceAgencyChargeRequest {
   AgencyID: number | null;
   ServiceID: number | null;
@@ -170,6 +190,22 @@ export interface GetCodePrefixRequest {
 }
 
 export const ConfigService = {
+  serviceRoleMasterInsert: (body: ServiceRoleMasterInsertRequest, signal?: AbortSignal) =>
+    request('/Config/ServiceRoleMasterInsert', { method: 'POST', body, signal }),
+  serviceRoleMasterUpdate: (body: ServiceRoleMasterUpdateRequest, signal?: AbortSignal) =>
+    request('/Config/ServiceRoleMasterUpdate', { method: 'PUT', body, signal }),
+  serviceRoleMasterGetById: (serviceRoleId: number, signal?: AbortSignal) =>
+    request(`/Config/ServiceRoleMasterGetById/${encodeURIComponent(String(serviceRoleId))}`, {
+      method: 'GET',
+      signal,
+    }),
+  serviceRoleMasterGetList: (body: ServiceRoleMasterGetListRequest, signal?: AbortSignal) =>
+    request('/Config/ServiceRoleMasterGetList', { method: 'POST', body, signal }),
+  serviceRoleMasterDelete: (serviceRoleId: number, signal?: AbortSignal) =>
+    request(`/Config/ServiceRoleMasterDelete/${encodeURIComponent(String(serviceRoleId))}`, {
+      method: 'DELETE',
+      signal,
+    }),
   createTdsMaster: (body: CreateTdsMasterRequest, signal?: AbortSignal) =>
     request('/Config/CreateTdsMaster', { method: 'POST', body, signal }),
   updateTdsMaster: (body: UpdateTdsMasterRequest, signal?: AbortSignal) =>
