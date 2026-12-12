@@ -26,19 +26,21 @@ export default function PartnerWalletSummary({ username }: { username: string })
   });
   const userId = recordId(profile.data?.Result, 'UserMasterId') ||
     recordId(profile.data?.Result, 'UserId');
+  const roleId = Number(fieldValue(profile.data?.Result ?? {}, 'RoleId'));
+  const canViewWallet = [7, 8, 9].includes(roleId);
   const wallets = useQuery({
     queryKey: ['user-wallets', userId],
-    enabled: userId > 0,
+    enabled: canViewWallet && userId > 0,
     queryFn: async ({ signal }) =>
       rows((await UserMgrService.getUserWallets({ UserMasterId: userId, Status: 0 }, signal)).Result),
     retry: false,
   });
 
+  if (!canViewWallet) return null;
+
   return (
     <Box component="section" className="card" aria-label="Wallet summary" sx={{ mb: 3 }}>
-      {profile.isPending ? <Loading /> : profile.isError ? (
-        <ErrorState error={profile.error} retry={() => void profile.refetch()} />
-      ) : !userId ? <p>Wallet details are unavailable for this profile.</p> : wallets.isPending ? (
+      {!userId ? <p>Wallet details are unavailable for this profile.</p> : wallets.isPending ? (
         <Loading />
       ) : wallets.isError ? (
         <ErrorState error={wallets.error} retry={() => void wallets.refetch()} />

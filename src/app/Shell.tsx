@@ -385,7 +385,7 @@ export function DashboardLayoutNavigationLinks() {
             minHeight: 'calc(100vh - 72px)',
           }}
         >
-          {partnerSession && <PartnerWalletSummary username={partnerSession.username} />}
+          {session && <PartnerWalletSummary username={session.username} />}
           {menu.isPending ? (
             <Loading />
           ) : menu.isError ? (
