@@ -14,6 +14,49 @@ import { UserMgrService } from '../../services/UserMgrservice';
 import { configLookupKind } from './ConfigLookup';
 
 vi.mock('../../core/api', () => ({ request: vi.fn() }));
+it('filters dashboard card role options and hides numeric role and status columns', async () => {
+  const excluded = ['API Admin', 'Partner Admin', 'Partner API'];
+  vi.mocked(request).mockImplementation(async (path) => ({
+    Result: path === '/AppManager/GetAllRoles'
+      ? [...excluded, 'Retailor', 'Operator'].map((RoleName, i) => ({ RoleID: i + 1, RoleName }))
+      : [{ RoleDashboardcardId: 2, RoleId: 1, RoleName: 'API Admin', Status: 1, StatusName: 'Active' }],
+  }));
+  mount(<ConfigCrudComponent resourceKey="roleDashboardCardMaster" />);
+  await screen.findByRole('option', { name: 'Operator' });
+  screen.getByRole('option', { name: 'Retailor' });
+  for (const name of excluded) expect(screen.queryByRole('option', { name })).toBeNull();
+  const table = within(await screen.findByRole('table'));
+  table.getByText('API Admin');
+  table.getByText('Active');
+  expect(table.queryByRole('columnheader', { name: /^Role Id/ })).toBeNull();
+  expect(table.queryByRole('columnheader', { name: /^Status(?! Name)/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Create role dashboard card' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  for (const name of excluded) expect(dialog.queryByRole('option', { name })).toBeNull();
+  for (const name of ['Operator', 'Retailor']) {
+    await dialog.findByRole('option', { name });
+  }
+});
+it('keeps dashboard card creation open until Close is clicked', async () => {
+  vi.mocked(request).mockImplementation(async (path) => ({
+    Result: path === '/AppManager/GetAllRoles' ? [{ RoleId: 2, RoleName: 'Distributor' }] : [],
+  }));
+  mount(<ConfigCrudComponent resourceKey="roleDashboardCardMaster" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Create role dashboard card' }));
+  const panel = await screen.findByRole('dialog');
+  const dialog = within(panel);
+  await dialog.findByRole('option', { name: 'Distributor' });
+  fireEvent.change(dialog.getByLabelText('Role'), { target: { value: '2' } });
+  fireEvent.change(dialog.getByLabelText('Dashboard Card Id'), { target: { value: 'dashboard-daybook' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await dialog.findByText(/dashboard card created/i);
+  fireEvent.keyDown(panel, { key: 'Escape' });
+  fireEvent.mouseDown(panel.parentElement!);
+  fireEvent.click(panel.parentElement!);
+  expect(screen.getByRole('dialog')).toBe(panel);
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();

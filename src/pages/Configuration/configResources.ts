@@ -1,5 +1,8 @@
 import {
   ConfigService,
+  type RoleDashboardCardMasterInsertRequest,
+  type RoleDashboardCardMasterUpdateRequest,
+  type RoleDashboardCardMasterGetListRequest,
   type ServiceRoleMasterInsertRequest,
   type ServiceRoleMasterUpdateRequest,
   type ServiceRoleMasterGetListRequest,
@@ -55,7 +58,14 @@ async function resolveServiceRoleUser(values: Values, required: boolean, signal?
 }
 
 export type Values = Record<string, string | number | boolean | null>;
-export type ConfigField = { key: string; type: string; nullable: boolean; lookup?: 'role' };
+export type ConfigField = {
+  key: string;
+  type: string;
+  nullable: boolean;
+  lookup?: 'role';
+  roleName?: string;
+  excludedRoleNames?: string[];
+};
 export type ConfigOperation = {
   fields: ConfigField[];
   run: (values: Values, signal?: AbortSignal) => Promise<ApiResponse<unknown>>;
@@ -63,13 +73,67 @@ export type ConfigOperation = {
 const serviceRoleId: ConfigField = { key: 'ServiceRoleId', type: 'integer', nullable: false };
 const serviceRoleFields: ConfigField[] = [
   { key: 'ServiceId', type: 'integer', nullable: false },
-  { key: 'RoleId', type: 'integer', nullable: false, lookup: 'role' },
+  { key: 'RoleId', type: 'integer', nullable: false, lookup: 'role', roleName: 'Retailor' },
   { key: 'UserCode', type: 'string', nullable: false },
   { key: 'Status', type: 'integer', nullable: false },
   { key: 'Remarks', type: 'string', nullable: true },
 ];
 
+const roleDashboardCardId: ConfigField = {
+  key: 'RoleDashboardcardId',
+  type: 'integer',
+  nullable: false,
+};
+const roleDashboardCardFields: ConfigField[] = [
+  {
+    key: 'RoleId', type: 'integer', nullable: false, lookup: 'role',
+    excludedRoleNames: ['API Admin', 'Partner Admin', 'Partner API'],
+  },
+  { key: 'DashboardCardId', type: 'string', nullable: true },
+  { key: 'Status', type: 'integer', nullable: false },
+];
+
 export const configOperations = {
+  RoleDashboardCardMasterInsert: {
+    fields: roleDashboardCardFields,
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.roleDashboardCardMasterInsert(
+        values as unknown as RoleDashboardCardMasterInsertRequest,
+        signal,
+      ),
+  },
+  RoleDashboardCardMasterUpdate: {
+    fields: [roleDashboardCardId, ...roleDashboardCardFields],
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.roleDashboardCardMasterUpdate(
+        values as unknown as RoleDashboardCardMasterUpdateRequest,
+        signal,
+      ),
+  },
+  RoleDashboardCardMasterGetById: {
+    fields: [roleDashboardCardId],
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.roleDashboardCardMasterGetById(Number(values.RoleDashboardcardId), signal),
+  },
+  RoleDashboardCardMasterGetList: {
+    fields: roleDashboardCardFields.map((field) => ({ ...field, nullable: true })),
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.roleDashboardCardMasterGetList(
+        {
+          RoleDashboardcardId: null,
+          RoleId: null,
+          DashboardCardId: null,
+          Status: null,
+          ...values,
+        } as RoleDashboardCardMasterGetListRequest,
+        signal,
+      ),
+  },
+  RoleDashboardCardMasterDelete: {
+    fields: [roleDashboardCardId],
+    run: (values: Values, signal?: AbortSignal) =>
+      ConfigService.roleDashboardCardMasterDelete(Number(values.RoleDashboardcardId), signal),
+  },
   ServiceRoleMasterInsert: {
     fields: serviceRoleFields,
     run: async (values: Values, signal?: AbortSignal) =>
@@ -568,6 +632,19 @@ export type ConfigResource = {
   searches: { label: string; operation: OperationKey }[];
 };
 export const configResources: Record<string, ConfigResource> = {
+  roleDashboardCardMaster: {
+    title: 'Role Dashboard Card Master',
+    singular: 'role dashboard card',
+    id: roleDashboardCardId.key,
+    list: 'RoleDashboardCardMasterGetList',
+    active: 'RoleDashboardCardMasterGetList',
+    create: 'RoleDashboardCardMasterInsert',
+    update: 'RoleDashboardCardMasterUpdate',
+    detail: 'RoleDashboardCardMasterGetById',
+    remove: 'RoleDashboardCardMasterDelete',
+    hiddenColumns: ['RoleId', 'Status'],
+    searches: [],
+  },
   serviceRoleMaster: {
     title: 'Service Role Master',
     singular: 'service role',

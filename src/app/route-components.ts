@@ -136,6 +136,9 @@ export const routeComponents = {
   '/Dashboard/ServiceAgencyChargeSetup': lazy(() => import('../pages/Configuration/ServiceAgencyChargeSetup')),
   '/Dashboard/TdsConfiguration': lazy(() => import('../pages/Configuration/TdsConfiguration')),
   '/Dashboard/ServiceRoleMaster': lazy(() => import('../pages/Configuration/ServiceRoleMaster')),
+  '/Dashboard/RoleDashboardCardMaster': lazy(
+    () => import('../pages/Configuration/RoleDashboardCardMaster'),
+  ),
   '/Dashboard/Commdistr': lazy(() => import('../pages/Configuration/CommissionDistributionComponent')),
   '/Dashboard/servicemst': lazy(() => import('../pages/Masters/ServiceListPage')),
   '/Dashboard/servicemst/Create': lazy(() => import('../pages/Masters/ServiceListPage')),
@@ -152,6 +155,7 @@ export const routeComponents = {
   '/Dashboard/TaskMgr': lazy(() => import('../pages/AppManager/TaskMasterPage')),
   '/Dashboard/PermissionMgr': lazy(() => import('../pages/AppManager/PermissionMasterPage')),
   '/Dashboard/OrgMgr': lazy(() => import('../pages/OrgManager/OrgMgrMasterPage')),
+  '/Dashboard/MyProfile': lazy(() => import('../pages/Usermanager/MyProfilePage')),
   '/Dashboard/UserMasterlst': lazy(() => import('../pages/Usermanager/UserMasterPage')),
   '/Dashboard/SetBandLimit': lazy(
     () => import('../pages/Usermanager/ThresoldUserListPage'),

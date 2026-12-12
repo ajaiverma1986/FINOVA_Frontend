@@ -1,5 +1,22 @@
 import { request } from '../core/api';
 
+export interface RoleDashboardCardMasterInsertRequest {
+  RoleId: number;
+  DashboardCardId: string | null;
+  Status: number;
+}
+
+export interface RoleDashboardCardMasterUpdateRequest extends RoleDashboardCardMasterInsertRequest {
+  RoleDashboardcardId: number;
+}
+
+export interface RoleDashboardCardMasterGetListRequest {
+  RoleDashboardcardId: number | null;
+  RoleId: number | null;
+  DashboardCardId: string | null;
+  Status: number | null;
+}
+
 export interface ServiceRoleMasterInsertRequest {
   ServiceId: number;
   RoleId: number;
@@ -190,6 +207,22 @@ export interface GetCodePrefixRequest {
 }
 
 export const ConfigService = {
+  roleDashboardCardMasterInsert: (body: RoleDashboardCardMasterInsertRequest, signal?: AbortSignal) =>
+    request('/Config/RoleDashboardCardMasterInsert', { method: 'POST', body, signal }),
+  roleDashboardCardMasterUpdate: (body: RoleDashboardCardMasterUpdateRequest, signal?: AbortSignal) =>
+    request('/Config/RoleDashboardCardMasterUpdate', { method: 'PUT', body, signal }),
+  roleDashboardCardMasterGetById: (roleDashboardcardId: number, signal?: AbortSignal) =>
+    request(`/Config/RoleDashboardCardMasterGetById/${encodeURIComponent(String(roleDashboardcardId))}`, {
+      method: 'GET',
+      signal,
+    }),
+  roleDashboardCardMasterGetList: (body: RoleDashboardCardMasterGetListRequest, signal?: AbortSignal) =>
+    request('/Config/RoleDashboardCardMasterGetList', { method: 'POST', body, signal }),
+  roleDashboardCardMasterDelete: (roleDashboardcardId: number, signal?: AbortSignal) =>
+    request(`/Config/RoleDashboardCardMasterDelete/${encodeURIComponent(String(roleDashboardcardId))}`, {
+      method: 'DELETE',
+      signal,
+    }),
   serviceRoleMasterInsert: (body: ServiceRoleMasterInsertRequest, signal?: AbortSignal) =>
     request('/Config/ServiceRoleMasterInsert', { method: 'POST', body, signal }),
   serviceRoleMasterUpdate: (body: ServiceRoleMasterUpdateRequest, signal?: AbortSignal) =>

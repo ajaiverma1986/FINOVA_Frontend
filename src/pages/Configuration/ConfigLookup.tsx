@@ -84,7 +84,8 @@ export default function ConfigLookup({
     .map((row) => ({ id: Number(get(row, lookup.id)), name: String(get(row, lookup.name) ?? '') }))
     .filter((option) =>
       Number.isFinite(option.id) && option.id > 0 &&
-      (kind !== 'role' || option.name.trim().toLowerCase() === 'retailor'),
+      (!field.roleName || option.name.trim().toLowerCase() === field.roleName.toLowerCase()) &&
+      !field.excludedRoleNames?.some((name) => name.toLowerCase() === option.name.trim().toLowerCase()),
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const hasSelectedOption = options.some((option) => String(option.id) === selected);

@@ -465,6 +465,14 @@ export const pages: PageDefinition[] = [
     operations: [], defaults: {}, columns: [],
   },
   {
+    path: '/Dashboard/RoleDashboardCardMaster',
+    title: 'Role Dashboard Card Master',
+    group: 'Configuration',
+    component: 'RoleDashboardCardMaster',
+    source: 'src/pages/Configuration/RoleDashboardCardMaster.tsx',
+    operations: [], defaults: {}, columns: [],
+  },
+  {
     path: '/Dashboard/TdsConfiguration',
     title: 'TDS Configuration',
     group: 'Configuration',
@@ -582,6 +590,16 @@ export const pages: PageDefinition[] = [
     operations: [],
     defaults: {},
     columns: ['RoleTaskID', 'RoleID', 'RoleName', 'TaskID', 'TaskName', 'ModuleName', 'TAT', 'StatusName'],
+  },
+  {
+    path: '/Dashboard/MyProfile',
+    title: 'My Profile',
+    group: 'UserManager',
+    component: 'MyProfilePage',
+    source: 'src/pages/Usermanager/MyProfilePage.tsx',
+    operations: [],
+    defaults: {},
+    columns: [],
   },
   {
     path: '/Dashboard/UserMasterlst',

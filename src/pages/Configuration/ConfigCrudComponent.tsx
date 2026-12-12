@@ -178,9 +178,11 @@ export default function ConfigCrudComponent({ resourceKey }: { resourceKey: stri
       : undefined;
   const loadingChargeLookups =
     resourceKey === 'serviceAgencyCharge' && chargeLookups.some((query) => query.isPending);
-  async function saved(message: string) {
-    setEditor(null);
-    setMessage(message);
+  async function saved(message: string, keepOpen: boolean) {
+    if (!keepOpen) {
+      setEditor(null);
+      setMessage(message);
+    }
     await cache.invalidateQueries({ queryKey: ['config', resourceKey] });
   }
   const searchFields = (
@@ -325,8 +327,10 @@ function ConfigEditor({
   mode: 'create' | 'view' | 'edit' | 'delete';
   id: number;
   close: () => void;
-  saved: (message: string) => Promise<void>;
+  saved: (message: string, keepOpen: boolean) => Promise<void>;
 }) {
+  const keepOpen = resourceKey === 'roleDashboardCardMaster' && mode === 'create';
+  const [success, setSuccess] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>();
   const detail = useQuery({
@@ -350,6 +354,7 @@ function ConfigEditor({
     event.preventDefault();
     if (pending) return;
     setPending(true);
+    setSuccess('');
     setError(undefined);
     try {
       const values =
@@ -358,11 +363,12 @@ function ConfigEditor({
           : readValues(event.currentTarget, fields);
       if (mode === 'edit') values[resource.id] = id;
       await configOperations[operation].run(values);
-      await saved(
-        `${title(resource.singular)} ${mode === 'create' ? 'created' : mode === 'edit' ? 'updated' : 'deleted'}.`,
-      );
+      const resultMessage = `${title(resource.singular)} ${mode === 'create' ? 'created' : mode === 'edit' ? 'updated' : 'deleted'}.`;
+      await saved(resultMessage, keepOpen);
+      if (keepOpen) setSuccess(resultMessage);
     } catch (caught) {
       setError(caught);
+    } finally {
       setPending(false);
     }
   }
@@ -375,7 +381,7 @@ function ConfigEditor({
       create
       title={heading}
       onClose={() => {
-        if (!pending) close();
+        if (!pending && !keepOpen) close();
       }}
     >
       <section className="card gateway-editor">
@@ -383,6 +389,7 @@ function ConfigEditor({
           Close
         </button>
         <h2>{heading}</h2>
+        {success && <p className="notice success" role="status">{success}</p>}
         {error != null && <ErrorState error={error} />}
         {(mode === 'view' || mode === 'edit') && detail.isPending ? (
           <Loading />
@@ -404,7 +411,7 @@ function ConfigEditor({
               ))}
           </dl>
         ) : (
-          <form className="master-form" onSubmit={submit}>
+          <form className="master-form" onSubmit={submit} onChange={() => setSuccess('')}>
             {mode === 'delete' ? (
               <p>
                 Delete {resource.singular} {id}?
@@ -412,7 +419,7 @@ function ConfigEditor({
             ) : (
               <ConfigFields fields={fields} initial={detail.data} />
             )}
-            <button type="submit" disabled={pending}>
+            <button type="submit" disabled={pending || !!success}>
               {pending ? 'Saving...' : mode === 'delete' ? 'Confirm delete' : 'Save'}
             </button>
           </form>

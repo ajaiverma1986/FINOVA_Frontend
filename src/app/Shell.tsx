@@ -360,7 +360,12 @@ export function DashboardLayoutNavigationLinks() {
               >
                 {displayName.slice(0, 1).toUpperCase()}
               </Box>
-              <Typography sx={{ fontWeight: 'var(--typography-font-weight-semibold)' }}>
+              <Typography
+                component={Link}
+                to="/Dashboard/MyProfile"
+                title="My profile"
+                sx={{ color: 'inherit', fontWeight: 'var(--typography-font-weight-semibold)', '&:hover': { textDecoration: 'underline' } }}
+              >
                 {displayName}
               </Typography>
               <button className="secondary" onClick={logout}>
@@ -440,6 +445,7 @@ export function PermissionRoute() {
   };
   if (
     normalizedPath === self ||
+    normalizedPath === '/dashboard/myprofile' ||
     (masterCrudParent !== normalizedPath && allowed.has(masterCrudParent)) ||
     allowed.has(pathname.toLowerCase()) ||
     allowed.has(inherited[pathname.toLowerCase()])

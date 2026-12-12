@@ -5,6 +5,20 @@ import { request } from '../core/api';
 import { ResultView } from './ResultView';
 import { ErrorState, Loading } from './Status';
 import { FieldsForm } from './FieldsForm';
+
+function accountDetails(result: unknown) {
+  const row = Array.isArray(result) ? result[0] : result;
+  if (!row || typeof row !== 'object') return null;
+  const fields = [
+    'username', 'usercode', 'firstname', 'lastname', 'emailid', 'email', 'mobileno',
+    'mobilenumber', 'organizationname', 'organisationname', 'usertypename', 'rolename', 'statusname',
+  ];
+  const entries = Object.entries(row).filter(([key, value]) =>
+    fields.includes(key.toLowerCase()) && (typeof value === 'string' || typeof value === 'number'),
+  );
+  return entries.length ? Object.fromEntries(entries) : null;
+}
+
 export function Profile({ organisation = false }: { organisation?: boolean }) {
   const { session } = useAuth();
   const [uploading, setUploading] = useState(false);
@@ -51,7 +65,10 @@ export function Profile({ organisation = false }: { organisation?: boolean }) {
             }}
           />
         ) : (
-          <ResultView value={profile.data.Result} name="Profile" />
+          <ResultView
+            value={organisation ? profile.data.Result : accountDetails(profile.data.Result)}
+            name="Profile"
+          />
         )}
       </section>
       {organisation && (
